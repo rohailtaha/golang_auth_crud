@@ -13,7 +13,7 @@ func NewUserRepository(db *sql.DB) *userRepository {
 	return &userRepository{db: db}
 }
 
-func (r *userRepository) CreateUser(user *user.User) (int64, error) {
+func (r *userRepository) Create(user *user.User) (int64, error) {
 
 	var userId int64
 	query := "INSERT INTO users (name, email, password, auth_provider) values ($1, $2, $3, $4) RETURNING id"
@@ -26,7 +26,7 @@ func (r *userRepository) CreateUser(user *user.User) (int64, error) {
 	return userId, nil
 }
 
-func (r *userRepository) UserExists(email string) (bool, error) {
+func (r *userRepository) Exists(email string) (bool, error) {
 	var exists bool
 
 	query := "SELECT EXISTS (SELECT 1 FROM users WHERE email = $1)"
@@ -39,7 +39,7 @@ func (r *userRepository) UserExists(email string) (bool, error) {
 	return exists, nil
 }
 
-func (r *userRepository) GetUserByEmail(email string) (*user.User, error) {
+func (r *userRepository) GetByEmail(email string) (*user.User, error) {
 	_user := &user.User{}
 
 	query := "SELECT id, email, password FROM users WHERE email=$1"

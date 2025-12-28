@@ -1,7 +1,7 @@
 package user
 
 type Repository interface {
-	GetUserByEmail(email string) (*User, error)
-	CreateUser(user *User) (int64, error)
-	UserExists(email string) (bool, error)
+	GetByEmail(email string) (*User, error)
+	Create(user *User) (int64, error)
+	Exists(email string) (bool, error)
 }

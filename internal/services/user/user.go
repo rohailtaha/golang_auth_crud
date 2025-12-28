@@ -36,7 +36,7 @@ func (s *Service) SignupUser(req SignupCommand) (int64, *session.Session, error)
 	}
 
 	// check if user already exists
-	exists, err := s.repo.UserExists(_user.Email)
+	exists, err := s.repo.Exists(_user.Email)
 	if err != nil {
 		return 0, nil, err
 	}
@@ -45,7 +45,7 @@ func (s *Service) SignupUser(req SignupCommand) (int64, *session.Session, error)
 		return 0, nil, user.ErrUserAlreadyExists
 	}
 
-	userId, err := s.repo.CreateUser(_user)
+	userId, err := s.repo.Create(_user)
 
 	session, err := session.NewSession(userId, s.sessionConfig.IdleTimeout, s.sessionConfig.MaxLifeTime)
 	if err != nil {
@@ -61,7 +61,7 @@ func (s *Service) SignupUser(req SignupCommand) (int64, *session.Session, error)
 }
 
 func (s Service) LoginUser(req PasswordLoginCommand) (*session.Session, error) {
-	_user, err := s.repo.GetUserByEmail(req.Email)
+	_user, err := s.repo.GetByEmail(req.Email)
 	if err != nil {
 		return nil, err
 	}
