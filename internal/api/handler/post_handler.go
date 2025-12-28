@@ -18,9 +18,9 @@ type postHandler struct {
 }
 
 type createPostRequest struct {
-	Title       string    `json:"title" validate:"max=255,required"`
-	Text        string    `json:"text" validate:"required"`
-	PublishedAt time.Time `json:"published_at" validate:"required"`
+	Title       string `json:"title" validate:"max=255,required"`
+	Text        string `json:"text" validate:"required"`
+	PublishedAt string `json:"published_at" validate:"required,rfc3339"`
 }
 
 type updatePostRequest struct {
@@ -125,7 +125,9 @@ func (h *postHandler) createPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	createPostCommand := &post.CreatePostCommand{Title: createPostRequest.Title, Text: createPostRequest.Text, PublishedAt: createPostRequest.PublishedAt, UserID: userID}
+	parsedPublishedAt, _ := time.Parse(time.RFC3339, createPostRequest.PublishedAt)
+
+	createPostCommand := &post.CreatePostCommand{Title: createPostRequest.Title, Text: createPostRequest.Text, PublishedAt: parsedPublishedAt, UserID: userID}
 
 	postId, err := h.service.CreatePost(createPostCommand)
 	if err != nil {
@@ -133,10 +135,9 @@ func (h *postHandler) createPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	createPostResponse := &createPostResponse{PostID: postId}
+	resp := &createPostResponse{PostID: postId}
 
-	w.WriteHeader(201)
-	json.NewEncoder(w).Encode(createPostResponse)
+	api.SendJsonResponse(w, resp, http.StatusCreated)
 }
 
 func (h *postHandler) getPosts(w http.ResponseWriter, r *http.Request) {
@@ -168,8 +169,7 @@ func (h *postHandler) getPosts(w http.ResponseWriter, r *http.Request) {
 		resp.Posts = append(resp.Posts, postItem)
 	}
 
-	w.WriteHeader(200)
-	json.NewEncoder(w).Encode(resp)
+	api.SendJsonResponse(w, resp, http.StatusOK)
 }
 
 func (h *postHandler) getPost(w http.ResponseWriter, r *http.Request) {
@@ -215,8 +215,7 @@ func (h *postHandler) getPost(w http.ResponseWriter, r *http.Request) {
 		},
 	}
 
-	w.WriteHeader(200)
-	json.NewEncoder(w).Encode(resp)
+	api.SendJsonResponse(w, resp, http.StatusOK)
 }
 
 func (h *postHandler) updatePost(w http.ResponseWriter, r *http.Request) {
@@ -269,7 +268,7 @@ func (h *postHandler) updatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.WriteHeader(204)
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *postHandler) deletePost(w http.ResponseWriter, r *http.Request) {
@@ -304,5 +303,5 @@ func (h *postHandler) deletePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.WriteHeader(204)
+	w.WriteHeader(http.StatusNoContent)
 }

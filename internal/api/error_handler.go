@@ -19,6 +19,8 @@ type httpError struct {
 func SendHTTPErrorResponse(w http.ResponseWriter, err error) {
 	var appErr *errors.AppError
 
+	w.Header().Set("Content-Type", "application/json")
+
 	if _errors.As(err, &appErr) {
 		_httpError := httpError{
 			Code:    appErr.Code,
@@ -40,8 +42,11 @@ func SendHTTPErrorResponse(w http.ResponseWriter, err error) {
 func SendJsonErrorResponse(w http.ResponseWriter, code int, message string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
+	_httpError := httpError{
+		Message: message,
+	}
 	// should we handle error returned from Encode?
-	json.NewEncoder(w).Encode(map[string]string{"error": message})
+	json.NewEncoder(w).Encode(map[string]httpError{"error": _httpError})
 }
 
 func SendServerErrorReponse(w http.ResponseWriter) {
@@ -55,6 +60,7 @@ func SendServerErrorReponse(w http.ResponseWriter) {
 		Message: "An unexpected error occured on our end. Please contact support.",
 	}
 
+	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusInternalServerError)
 	json.NewEncoder(w).Encode(map[string]httpError{"error": _httpError})
 }
@@ -96,6 +102,8 @@ func getValidationErrorMessageForField(fieldError validator.FieldError) string {
 		errorMsg = fmt.Sprintf("%s is required.", fieldError.Field())
 	case "email":
 		errorMsg = "Email is in invalid format."
+	case "rfc3339":
+		errorMsg = fmt.Sprintf("Invalid date string for %s field.", fieldError.Field())
 	default:
 		errorMsg = fieldError.Error()
 	}

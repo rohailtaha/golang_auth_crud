@@ -26,6 +26,10 @@ type loginRequest struct {
 	Password string `json:"password" validate:"omitempty,required,min=6,max=50"`
 }
 
+type signupResponse struct {
+	UserID int64 `json:"user_id"`
+}
+
 func (user *signupRequest) sanitize() {
 	user.Name = strings.TrimSpace(user.Name)
 	user.Email = strings.TrimSpace(user.Email)
@@ -62,8 +66,8 @@ func (h *userHandler) Signup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	signupRequest := user.SignupCommand{Name: reqBody.Name, Email: reqBody.Email, Password: reqBody.Password}
-	userId, session, err := h.service.SignupUser(signupRequest)
+	signupCommand := user.SignupCommand{Name: reqBody.Name, Email: reqBody.Email, Password: reqBody.Password}
+	userID, session, err := h.service.SignupUser(signupCommand)
 	if err != nil {
 		errors.WriteUserError(w, err, "signup")
 		return
@@ -79,8 +83,9 @@ func (h *userHandler) Signup(w http.ResponseWriter, r *http.Request) {
 		Expires:  session.MaxExpiresAt,
 	})
 
-	w.WriteHeader(201)
-	json.NewEncoder(w).Encode(map[string]int{"userId": int(userId)})
+	resp := signupResponse{UserID: userID}
+
+	api.SendJsonResponse(w, resp, http.StatusCreated)
 }
 
 func (h *userHandler) Login(w http.ResponseWriter, r *http.Request) {
@@ -105,8 +110,8 @@ func (h *userHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	passwordLoginRequest := user.PasswordLoginCommand{Email: reqBody.Email, Password: reqBody.Password}
-	session, err := h.service.LoginUser(passwordLoginRequest)
+	passwordLoginCommand := user.PasswordLoginCommand{Email: reqBody.Email, Password: reqBody.Password}
+	session, err := h.service.LoginUser(passwordLoginCommand)
 	if err != nil {
 		errors.WriteUserError(w, err, "login")
 		return
@@ -122,5 +127,5 @@ func (h *userHandler) Login(w http.ResponseWriter, r *http.Request) {
 		Expires:  session.MaxExpiresAt,
 	})
 
-	w.WriteHeader(204)
+	w.WriteHeader(http.StatusNoContent)
 }
